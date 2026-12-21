@@ -1,6 +1,7 @@
 <template>
   <div class="bg-white rounded-xl shadow-lg p-6 rtl" dir="rtl">
-    <h2 class="text-2xl font-bold text-gray-800 mb-6">محلل الكلمات المفتاحية</h2>
+    <h2 class="text-2xl font-bold text-gray-800 mb-6">مخطط الكلمات المفتاحية</h2>
+    <p class="mb-4 text-sm text-gray-600">اقتراحات مبنية على قوالب لغوية وليست بيانات فعلية لمحركات البحث. حجم البحث والمنافسة غير متاحين دون مصدر بيانات موثوق.</p>
     
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="space-y-4">
@@ -8,7 +9,7 @@
           <label class="block text-sm font-medium text-gray-700 mb-2">الكلمة المفتاحية الرئيسية</label>
           <div class="flex gap-2">
             <input v-model="mainKeyword" type="text" class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="مثال: تسويق رقمي" @keyup.enter="analyzeKeyword">
-            <button @click="analyzeKeyword" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition">تحليل</button>
+            <button @click="analyzeKeyword" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition">اقتراح</button>
           </div>
         </div>
         
@@ -21,8 +22,8 @@
                 <span class="font-medium">{{ kw.keyword }}</span>
               </div>
               <div class="flex items-center gap-4 text-sm">
-                <span class="text-gray-500">{{ kw.volume }}</span>
-                <span :class="difficultyColor(kw.difficulty)" class="px-2 py-1 rounded text-xs">{{ kw.difficulty }}</span>
+                <span class="text-gray-500">{{ kw.volume ?? 'غير متاح' }}</span>
+                <span :class="difficultyColor(kw.difficulty)" class="px-2 py-1 rounded text-xs">{{ kw.difficulty ?? 'غير متاح' }}</span>
               </div>
             </div>
           </div>
@@ -37,7 +38,7 @@
       
       <div class="space-y-4">
         <div class="bg-gradient-to-br from-green-50 to-teal-100 rounded-xl p-6">
-          <h3 class="text-lg font-semibold text-gray-800 mb-4">ملخص التحليل</h3>
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">ملخص التخطيط</h3>
           <div class="grid grid-cols-2 gap-4">
             <div class="bg-white p-4 rounded-lg text-center">
               <span class="text-sm text-gray-600">إجمالي الكلمات</span>
@@ -48,12 +49,12 @@
               <p class="text-2xl font-bold text-blue-600">{{ selectedCount }}</p>
             </div>
             <div class="bg-white p-4 rounded-lg text-center">
-              <span class="text-sm text-gray-600">سهلة المنافسة</span>
-              <p class="text-2xl font-bold text-green-600">{{ easyCount }}</p>
+              <span class="text-sm text-gray-600">اقتراحات آلية</span>
+              <p class="text-2xl font-bold text-green-600">{{ templateCount }}</p>
             </div>
             <div class="bg-white p-4 rounded-lg text-center">
-              <span class="text-sm text-gray-600">حجم البحث الكلي</span>
-              <p class="text-2xl font-bold text-purple-600">{{ formatNumber(totalVolume) }}</p>
+              <span class="text-sm text-gray-600">كلمات يدوية</span>
+              <p class="text-2xl font-bold text-purple-600">{{ manualCount }}</p>
             </div>
           </div>
         </div>
@@ -87,6 +88,8 @@
 </template>
 
 <script>
+import { arabicKeywordKey, uniqueKeywords, suggestArabicKeywords, keywordCsv } from '../../../../packages/marketing-toolkit/index.js';
+
 export default {
   name: 'KeywordAnalyzer',
   data() {
@@ -99,41 +102,36 @@ export default {
   computed: {
     selectedKeywords() { return this.keywords.filter(k => k.selected); },
     selectedCount() { return this.selectedKeywords.length; },
-    easyCount() { return this.keywords.filter(k => k.difficulty === 'سهل').length; },
-    totalVolume() { return this.keywords.reduce((sum, k) => sum + parseInt(k.volume.replace(/,/g, '')), 0); }
+    templateCount() { return this.keywords.filter(k => k.source === 'template').length; },
+    manualCount() { return this.keywords.filter(k => k.source === 'manual').length; }
   },
   methods: {
     formatNumber(n) { return new Intl.NumberFormat('ar-SA').format(n); },
     difficultyColor(d) {
+      if (d == null) return 'bg-gray-100 text-gray-600';
       if (d === 'سهل') return 'bg-green-100 text-green-800';
       if (d === 'متوسط') return 'bg-yellow-100 text-yellow-800';
       return 'bg-red-100 text-red-800';
     },
     analyzeKeyword() {
-      if (!this.mainKeyword) return;
-      const difficulties = ['سهل', 'متوسط', 'صعب'];
-      const suggestions = [
-        this.mainKeyword,
-        this.mainKeyword + ' للمبتدئين',
-        'أفضل ' + this.mainKeyword,
-        this.mainKeyword + ' 2024',
-        'تعلم ' + this.mainKeyword,
-        this.mainKeyword + ' مجاني',
-        'دورة ' + this.mainKeyword,
-        this.mainKeyword + ' احترافي'
-      ];
-      this.keywords = suggestions.map(kw => ({
-        keyword: kw,
-        volume: Math.floor(Math.random() * 50000).toLocaleString(),
-        difficulty: difficulties[Math.floor(Math.random() * 3)],
-        selected: false
-      }));
+      const ideas = suggestArabicKeywords(this.mainKeyword);
+      if (!ideas.length) return;
+      const existing = new Map(this.keywords.map(kw => [arabicKeywordKey(kw.keyword), kw]));
+      for (const idea of ideas) {
+        const key = arabicKeywordKey(idea.keyword);
+        if (!existing.has(key)) existing.set(key, { ...idea, selected: false });
+      }
+      this.keywords = [...existing.values()];
     },
     addManualKeywords() {
-      const newKws = this.manualKeywords.split('\n').filter(k => k.trim());
-      newKws.forEach(kw => {
-        this.keywords.push({ keyword: kw.trim(), volume: 'غير معروف', difficulty: 'متوسط', selected: true });
-      });
+      const newKws = uniqueKeywords(this.manualKeywords.split(/\r?\n/));
+      const existing = new Map(this.keywords.map(kw => [arabicKeywordKey(kw.keyword), kw]));
+      for (const keyword of newKws) {
+        const key = arabicKeywordKey(keyword);
+        if (existing.has(key)) existing.get(key).selected = true;
+        else existing.set(key, { keyword, volume: null, difficulty: null, source: 'manual', selected: true });
+      }
+      this.keywords = [...existing.values()];
       this.manualKeywords = '';
     },
     saveKeywords() {
@@ -141,13 +139,16 @@ export default {
       alert('تم الحفظ!');
     },
     exportCSV() {
-      const csv = 'الكلمة,حجم البحث,الصعوبة\n' + this.selectedKeywords.map(k => `${k.keyword},${k.volume},${k.difficulty}`).join('\n');
+      const csv = keywordCsv(this.selectedKeywords);
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(blob);
+      link.href = url;
       link.download = 'keywords.csv';
       link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
   }
 }
 </script>
+

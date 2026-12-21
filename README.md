@@ -70,7 +70,7 @@
 
 ```bash
 # استنساخ المشروع
-git clone <repository-url>
+git clone https://github.com/alfainternational/learn.git
 cd learn
 
 # تثبيت المكتبات
@@ -166,6 +166,18 @@ learn/
 
 ## 📄 الترخيص
 
-هذا المشروع مرخص تحت رخصة MIT.
+هذا المشروع مرخص تحت رخصة [MIT](LICENSE).
+
+## المشاركة والتطوير
+
+- [دليل المساهمة / Contributing](CONTRIBUTING.md)
+- [سياسة الأمان / Security](SECURITY.md)
+- [مكتبة أدوات التسويق المستقلة / Marketing Toolkit](packages/marketing-toolkit/README.md): محركات تسويقية قابلة لإعادة الاستخدام دون خدمات خارجية. المكتبة في إصدار تجريبي وغير منشورة بعد في سجل npm.
 
 </div>
+
+## English overview
+
+Khattit is an Arabic-first, Laravel and Vue marketing-planning and education project. Its standalone, dependency-free [Marketing Toolkit](packages/marketing-toolkit/README.md) provides tested marketing calculations, Arabic keyword planning and CSV export without an API key. See [contributing](CONTRIBUTING.md) for reproducible tests and contribution guidance. This is a development project, not a claim of production readiness or external adoption.
+
+
