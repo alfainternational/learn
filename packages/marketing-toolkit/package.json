@@ -1,0 +1,14 @@
+{
+  "name": "@alfainternational/marketing-toolkit",
+  "version": "0.1.0",
+  "description": "Dependency-free Arabic-first marketing calculations, keyword planning and safe CSV exports",
+  "type": "module",
+  "license": "MIT",
+  "exports": "./index.js",
+  "types": "./index.d.ts",
+  "files": ["index.js", "index.d.ts", "README.md", "LICENSE"],
+  "engines": {"node": ">=22"},
+  "repository": {"type": "git", "url": "git+https://github.com/alfainternational/learn.git", "directory": "packages/marketing-toolkit"},
+  "scripts": {"test": "node --test", "check": "node --check index.js && node --test"},
+  "keywords": ["arabic", "marketing", "analytics", "seo", "csv"]
+}
