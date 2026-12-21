@@ -1,0 +1,52 @@
+name: Release marketing toolkit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/marketing-toolkit/package.json'
+      - '.github/workflows/release-marketing-toolkit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: marketing-toolkit-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'alfainternational/learn' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify and package toolkit
+        working-directory: packages/marketing-toolkit
+        run: |
+          npm run check
+          npm pack --dry-run
+          npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Publish GitHub preview release
+        working-directory: packages/marketing-toolkit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="marketing-toolkit-v$version"
+          asset="$RUNNER_TEMP/alfainternational-marketing-toolkit-$version.tgz"
+          test -f "$asset"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists. No assets or tags overwritten."
+            exit 0
+          fi
+          gh release create "$tag" "$asset" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Marketing Toolkit $version (preview)" \
+            --notes-file RELEASE_NOTES.md --prerelease --latest=false

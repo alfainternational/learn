@@ -15,10 +15,16 @@ npm test
 npm pack --dry-run
 ```
 
-Once the changes are merged, install from a local checkout in another project:
+Install from a local checkout in another project:
 
 ```sh
 npm install /path/to/learn/packages/marketing-toolkit
+```
+
+An installable tarball is also distributed via the project's [GitHub releases](https://github.com/alfainternational/learn/releases). Once the 0.1.0 preview is listed there, install that specific asset without an npm account:
+
+```sh
+npm install https://github.com/alfainternational/learn/releases/download/marketing-toolkit-v0.1.0/alfainternational-marketing-toolkit-0.1.0.tgz
 ```
 
 ```js

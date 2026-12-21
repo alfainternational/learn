@@ -1,0 +1,30 @@
+name: Publish toolkit to npm (trusted publishing)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: marketing-toolkit-npm
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'alfainternational/learn' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/marketing-toolkit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm run check
+      - run: npm pack --dry-run
+      - name: Publish via configured npm trusted publisher
+        run: npm publish --access public
