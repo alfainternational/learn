@@ -29,3 +29,8 @@ yarn.lock
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Local Laravel runtime artifacts
+/bootstrap/cache/*.php
+/database/database.sqlite
+/database/database.sqlite-*
